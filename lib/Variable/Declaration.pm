@@ -110,8 +110,9 @@ sub _render_declaration {
     push @checks => _lines_type_check($args) if $args->{level} >= 1;
     push @checks => _lines_type_tie($args)   if $args->{level} == 2;
     if (@checks && $args->{declaration} eq 'static') {
-        # Keep the guard lexical to this declaration.
-        push @lines => 'do { state $checked = do { ' . join(';', @checks) . '; 1 } }';
+        # Keep the guard lexical to this declaration. It is set after the checks, so that a
+        # value which failed them is checked again on the next call.
+        push @lines => 'do { state $checked; unless ($checked) { ' . join(';', @checks) . '; $checked = 1 } }';
     }
     else {
         push @lines => @checks;
@@ -230,7 +231,7 @@ sub _parse_type_varlist {
         return +{
             is_list_context => 1,
             type_vars       => [ map {
-                /\A\s*undef\s*\z/ ? { var => 'undef' } : _parse_type_var($_)
+                /\A(?:\s|\#[^\n]*+)*+undef(?:\s|\#[^\n]*+)*+\z/ ? { var => 'undef' } : _parse_type_var($_)
             } @list ],
         }
     }

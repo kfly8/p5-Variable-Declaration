@@ -55,4 +55,21 @@ like $@, qr/Invalid ArrayRef/, 'check parameterized type';
 eval q{ let ArrayRef[Int] $items = [1]; $items = ['bad'] };
 like $@, qr/Invalid ArrayRef/, 'tie parameterized type';
 
+{
+    sub Num () { 'Local::Num' }
+    sub Local::Num::check { defined $_[1] && $_[1] =~ /\A\d+\z/ }
+    sub Local::Num::get_message { 'Invalid Num' }
+
+    local $Variable::Declaration::LEVEL = 1;
+    sub bad_static { static Num $x = 'bad'; return $x }
+    ok !eval { bad_static(); 1 }, "call $_ of a static with a bad value fails" for 1, 2;
+
+    my @got = do {
+        let ($first, # the next one is skipped
+             undef, $third) = (1, 2, 3);
+        ($first, $third);
+    };
+    is_deeply \@got, [1, 3], 'a commented undef keeps its place';
+}
+
 done_testing;
