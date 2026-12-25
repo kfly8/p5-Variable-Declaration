@@ -1,6 +1,7 @@
 Revision history for Perl extension Variable-Declaration
 
 {{$NEXT}}
+    - Require Perl 5.24, use versions like v1.2.3, and release via GitHub Actions.
 
 0.06 2023-01-29T22:57:54Z
     - use GitHub Actions #11

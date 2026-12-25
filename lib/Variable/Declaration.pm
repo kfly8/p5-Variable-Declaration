@@ -1,9 +1,9 @@
 package Variable::Declaration;
-use v5.12.0;
+use v5.24.0;
 use strict;
 use warnings;
 
-our $VERSION = "0.06";
+our $VERSION = "v0.60.0";
 
 use Keyword::Simple;
 use PPR;

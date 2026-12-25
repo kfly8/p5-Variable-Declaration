@@ -4,13 +4,13 @@
       "kfly8 <kfly@cpan.org>"
    ],
    "dynamic_config" : 0,
-   "generated_by" : "Minilla/v3.1.20, CPAN::Meta::Converter version 2.150010",
+   "generated_by" : "Minilla/v3.3.2",
    "license" : [
       "perl_5"
    ],
    "meta-spec" : {
       "url" : "http://search.cpan.org/perldoc?CPAN::Meta::Spec",
-      "version" : 2
+      "version" : "2"
    },
    "name" : "Variable-Declaration",
    "no_index" : {
@@ -48,7 +48,7 @@
             "Keyword::Simple" : "0.04",
             "PPR" : "0.001006",
             "Type::Tie" : "0.010",
-            "perl" : "v5.12.0"
+            "perl" : "v5.24.0"
          }
       },
       "test" : {
@@ -70,11 +70,11 @@
          "web" : "https://github.com/kfly8/p5-Variable-Declaration"
       }
    },
-   "version" : "0.06",
+   "version" : "v0.60.0",
    "x_authority" : "cpan:KFLY",
    "x_contributors" : [
       "kobaken <kentafly88@gmail.com>"
    ],
-   "x_serialization_backend" : "JSON::PP version 4.07",
+   "x_serialization_backend" : "JSON::PP version 4.16",
    "x_static_install" : 1
 }

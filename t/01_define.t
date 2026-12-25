@@ -46,10 +46,7 @@ my @OK = (
         q!Variable::Declaration::register_info(\$foo, {'declaration', 'static', 'attributes', undef, 'type', undef});!,
     ],
     'static $foo:Good'  => [
-        $] =~ m{^5.012} ? (
-            # https://rt.perl.org/Public/Bug/Display.html?id=68658
-            q!'attributes'->import('main', \$foo, 'Good'), my $foo;!,
-        ) : $] > 5.026003 ? (
+        $] > 5.026003 ? (
             q!state $foo :Good;!,
         ) : (
             q!'attributes'->import('main', \$foo, 'Good'), state $foo;!,
