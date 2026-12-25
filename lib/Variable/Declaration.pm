@@ -106,8 +106,16 @@ sub _render_declaration {
     my @lines;
     push @lines => _lines_declaration($args);
     push @lines => _lines_register_info($args);
-    push @lines => _lines_type_check($args) if $args->{level} >= 1;
-    push @lines => _lines_type_tie($args)   if $args->{level} == 2;
+    my @checks;
+    push @checks => _lines_type_check($args) if $args->{level} >= 1;
+    push @checks => _lines_type_tie($args)   if $args->{level} == 2;
+    if (@checks && $args->{declaration} eq 'static') {
+        # Keep the guard lexical to this declaration.
+        push @lines => 'do { state $checked = do { ' . join(';', @checks) . '; 1 } }';
+    }
+    else {
+        push @lines => @checks;
+    }
     push @lines => _lines_data_lock($args)  if $args->{declaration} eq 'const';
     return join ";", @lines;
 }
@@ -130,9 +138,16 @@ sub _lines_type_tie {
     for (@{$args->{type_vars}}) {
         my ($type, $var) = ($_->{type}, $_->{var});
         next unless $type;
-        push @lines => sprintf('Variable::Declaration::type_tie(%s, %s, %s)', $var, $type, $var);
+        push @lines => sprintf('Variable::Declaration::type_tie(%s, (%s), %s)', $var, $type, $var);
     }
     return @lines;
+}
+
+sub _check_values {
+    my $type = shift;
+    for my $value (@_) {
+        croak($type->get_message($value)) unless $type->check($value);
+    }
 }
 
 sub _lines_type_check {
@@ -141,7 +156,13 @@ sub _lines_type_check {
     for (@{$args->{type_vars}}) {
         my ($type, $var) = ($_->{type}, $_->{var});
         next unless $type;
-        push @lines => sprintf('Variable::Declaration::croak(%s->get_message(%s)) unless %s->check(%s)', $type, $var, $type, $var)
+        if ($var =~ /^[@%]/) {
+            my $values = $var =~ /^%/ ? "values $var" : $var;
+            push @lines => "Variable::Declaration::_check_values(($type), $values)";
+        }
+        else {
+            push @lines => "Variable::Declaration::croak(($type)->get_message($var)) unless ($type)->check($var)";
+        }
     }
     return @lines;
 }
@@ -150,6 +171,7 @@ sub _lines_data_lock {
     my $args = shift;
     my @lines;
     for my $type_var (@{$args->{type_vars}}) {
+        next if $type_var->{var} eq 'undef';
         push @lines => "Variable::Declaration::data_lock($type_var->{var})";
     }
     return @lines;
@@ -159,7 +181,8 @@ sub _lines_register_info {
     my $args = shift;
     my @lines;
     for my $type_var (@{$args->{type_vars}}) {
-        push @lines => sprintf("Variable::Declaration::register_info(\\%s, { declaration => '%s', attributes => %s, type => %s })",
+        next if $type_var->{var} eq 'undef';
+        push @lines => sprintf("Variable::Declaration::register_info(\\%s, { declaration => '%s', attributes => %s, type => (%s) })",
             $type_var->{var},
             $args->{declaration},
             ($args->{attributes} ? "'$args->{attributes}'" : 'undef'),
@@ -178,7 +201,7 @@ sub _parse {
             (?&PerlOWS)
             (?<assign_to>
                 (?<type_varlist>
-                    (?&PerlIdentifier)? (?&PerlOWS)
+                    (?:(?&PerlIdentifier) | (?&PerlCall))? (?&PerlOWS)
                     (?&PerlVariable)
                 |   (?&PerlParenthesesList)
                 ) (?&PerlOWS)
@@ -201,12 +224,14 @@ sub _parse {
 sub _parse_type_varlist {
     my $expression = shift;
 
-    if ($expression =~ m{ (?<list>(?&PerlParenthesesList)) $PPR::GRAMMAR }x) {
-        my ($type_vars) = $+{list} =~ m/\A\((.+)\)\Z/;
+    if ($expression =~ m{ \A (?<list>(?&PerlParenthesesList)) $PPR::GRAMMAR }x) {
+        my ($type_vars) = $+{list} =~ m/\A\((.+)\)\Z/s;
         my @list = split ',', $type_vars;
         return +{
             is_list_context => 1,
-            type_vars       => [ map { _parse_type_var($_) } @list ],
+            type_vars       => [ map {
+                /\A\s*undef\s*\z/ ? { var => 'undef' } : _parse_type_var($_)
+            } @list ],
         }
     }
     elsif (my $type_var = _parse_type_var($expression)) {

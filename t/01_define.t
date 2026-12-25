@@ -65,8 +65,13 @@ my @OK = (
     'static Str $foo' => [
         q!state $foo;!,
         q!Variable::Declaration::register_info(\$foo, {'declaration', 'static', 'attributes', undef, 'type', Str});!,
-        q!Variable::Declaration::croak(Str->get_message($foo)) unless Str->check($foo);!,
-        q!&Variable::Declaration::type_tie(\$foo, Str, $foo);!,
+        q!do {!,
+        q!    state $checked = do {!,
+        q!        Variable::Declaration::croak(Str->get_message($foo)) unless Str->check($foo);!,
+        q!        &Variable::Declaration::type_tie(\$foo, Str, $foo);!,
+        q!        1!,
+        q!    }!,
+        q!};!,
     ],
     'const $foo = 123' => [
         q!my $foo = 123;!,
